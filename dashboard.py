@@ -6,7 +6,10 @@ from pathlib import Path
 from tempfile import mkdtemp
 import webbrowser
 
-from dashboard_data import RESTATED, amount, department_series, load_outturn, year_on_year
+from dashboard_data import (
+    AREA_PARENT, RESTATED, TOTAL, amount, area_comparability, business_areas,
+    department_series, load_outturn, reconciliation, year_on_year,
+)
 
 STYLE = """
 :root { color-scheme: light; font-family: system-ui, sans-serif; color: #172e33;
@@ -70,6 +73,60 @@ def overview(rows):
     """ + "".join(entries) + "</tbody></table></div></section>"
 
 
+def area_label(area):
+    parent = AREA_PARENT.get(area)
+    return escape(area) + (f"<small>Included in {escape(parent)}</small>" if parent else "")
+
+
+def area_cells(rows, area, years):
+    cells = []
+    prior = None
+    for year in years:
+        row = rows[area, year]
+        value = amount(row)
+        displayed = f"£{value:,}m" if value is not None else "Not reported separately"
+        change = change_text(row, prior, area_comparability(area, prior["year"])) if prior else ""
+        cells.append(f"<td>{displayed}" + (f"<small>{change}</small>" if change else "") + "</td>")
+        prior = row
+    return cells
+
+
+def breakdown(rows):
+    years = tuple(department_series(rows))
+    headings = "".join(f'<th scope="col">{financial_year(year)}</th>' for year in years)
+    entries = "".join(
+        f'<tr><th scope="row">{area_label(area)}</th>{"".join(area_cells(rows, area, years))}</tr>'
+        for area in business_areas(rows)
+    )
+    annual = [reconciliation(rows, year) for year in years]
+    published = [amount(rows[TOTAL, year]) for year in years]
+    foot = "".join(
+        f'<tr><th scope="row">{label}</th>'
+        + "".join(f"<td>£{value:,}m</td>" for value in values) + "</tr>"
+        for label, values in (
+            ("Sum of reported areas", [total for total, _ in annual]),
+            ("Unexplained difference", [residual for _, residual in annual]),
+            ("Department total as originally reported", published),
+        )
+    )
+    return f'''
+        <section aria-labelledby="areas">
+        <h2 id="areas">Spending by business area</h2>
+        <p>Nominal £m on the SOPS basis. Changes compare consecutive financial years
+        where a comparable prior figure is available.</p>
+        <p>Compare signed area changes with the department change above. Area movements
+        alone cannot explain the full change where coverage or allocations are unverified.</p>
+        <div class="scroll"><table>
+        <thead><tr><th scope="col">Area</th>{headings}</tr></thead>
+        <tbody>{entries}</tbody><tfoot>{foot}</tfoot>
+        </table></div>
+        <p>Area figures are published to whole £m. The reconciliation uses the original
+        department total for each year to match the scope of that year’s area chart.
+        Arts and Libraries are represented within the combined row.
+        The residual is the published total minus the sum of reported areas.</p>
+        </section>
+    '''
+
 def render_dashboard(rows, presenter):
     return f"""<!doctype html>
 <html lang="en">
@@ -84,7 +141,7 @@ def render_dashboard(rows, presenter):
 <p>Statement of Outturn against Parliamentary Supply (SOPS) basis</p>
 <p>Presenter: {escape(presenter)}</p>
 </header>
-<main>{overview(rows)}</main>
+<main>{overview(rows)}{breakdown(rows)}</main>
 </body>
 </html>
 """

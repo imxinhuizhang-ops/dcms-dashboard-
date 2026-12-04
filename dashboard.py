@@ -26,6 +26,8 @@ th, td { text-align: left; padding: .7rem .85rem; border-bottom: 1px solid #d5df
          vertical-align: top; font-variant-numeric: tabular-nums; }
 thead th, tfoot th, tfoot td { background: #e6efe9; }
 small { display: block; color: #435957; margin-top: .25rem; }
+details { background: white; border-bottom: 1px solid #d5dfd8; padding: .65rem .85rem; }
+summary { cursor: pointer; font-weight: 600; }
 meter { display: block; width: 100%; min-width: 8rem; height: 1.1rem; }
 """
 
@@ -127,6 +129,30 @@ def breakdown(rows):
         </section>
     '''
 
+def area_history(rows):
+    years = tuple(department_series(rows))
+    panels = []
+    for area in business_areas(rows):
+        history = "".join(
+            f'<tr><th scope="row">{financial_year(year)}</th>{cell}</tr>'
+            for year, cell in zip(years, area_cells(rows, area, years))
+        )
+        panels.append(f'''
+            <details name="area-history">
+            <summary>{escape(area)}</summary>
+            <p>{area_label(area)}</p>
+            <table><thead><tr><th>Financial year</th>
+            <th>Actual outturn and change (£m · %)</th></tr></thead>
+            <tbody>{history}</tbody></table>
+            </details>
+        ''')
+    return (
+        '<section aria-labelledby="history"><h2 id="history">Explore an area</h2>'
+        '<p>Choose an area to see nominal £m and year-on-year change on the SOPS basis.</p>'
+        + "".join(panels) + "</section>"
+    )
+
+
 def render_dashboard(rows, presenter):
     return f"""<!doctype html>
 <html lang="en">
@@ -141,7 +167,7 @@ def render_dashboard(rows, presenter):
 <p>Statement of Outturn against Parliamentary Supply (SOPS) basis</p>
 <p>Presenter: {escape(presenter)}</p>
 </header>
-<main>{overview(rows)}{breakdown(rows)}</main>
+<main>{overview(rows)}{breakdown(rows)}{area_history(rows)}</main>
 </body>
 </html>
 """

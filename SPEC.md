@@ -33,3 +33,12 @@ Check: For each year, add the displayed business-area amounts and reconciliation
 Check: Pick a department total and a business-area figure and trace each to the stated report, table or note, and page. For a comparison using a restated prior year, verify the calculation against the restated figure and confirm that the restatement is visible.
 
 Check: Review the dashboard headings, figures and annotations. They describe historical actual spending and its movement without presenting forecasts, recommended allocations, causal claims or performance judgments.
+
+## Exercise 3 acceptance results
+
+- Opening view. Generated HTML identifies DCMS, shows the three financial years, reports nominal £m on the SOPS basis and accepts the presenter name. The agreed name remains pending.
+- Business areas. The area table and selectable histories cover the required categories. The HTML fixture preserves a missing middle year and suppresses changes across it.
+- Movement. Automated fixtures cover the £80m/£100m comparisons, zero and negative baselines, missing figures, different scopes, and the use of the restated comparator.
+- Reconciliation. Each original department total is shown with its area roll-up and residual. Tests verify the arithmetic for all three years and that component rows are counted once.
+- Sources. Tests check that linked PDFs exist and that the printed and physical pages resolve correctly for the restated total and representative 2024–25 figures.
+- Briefing language. The dashboard headings and explanatory text describe historical actual outturn and observed change.

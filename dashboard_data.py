@@ -52,3 +52,13 @@ def year_on_year(current, prior, break_reason=None):
     if prior_value <= 0:
         return difference, None, "Percentage unavailable because the prior amount is zero or negative."
     return difference, difference * 100 / prior_value, None
+
+
+def reconciliation(rows, year):
+    published = amount(rows[TOTAL, year])
+    included = (
+        amount(rows[area, year]) for area in business_areas(rows)
+        if area not in AREA_PARENT and (area, year) in rows
+    )
+    area_sum = sum((value for value in included if value is not None), Decimal(0))
+    return area_sum, published - area_sum

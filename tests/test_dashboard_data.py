@@ -35,3 +35,26 @@ class ChangeTests(unittest.TestCase):
         pounds, _, _ = year_on_year(totals["2023-24"], totals["2022-23"])
         self.assertEqual(pounds, Decimal("-291.500"))
         self.assertNotEqual(totals["2022-23"], records[TOTAL, "2022-23"])
+
+
+class ReconciliationTests(unittest.TestCase):
+    def test_subtotal_components_are_not_counted_twice(self):
+        from dashboard_data import reconciliation
+
+        year = "2024-25"
+        rows = {
+            (TOTAL, year): row("120"),
+            ("Arts, Culture and Libraries", year): row("100"),
+            ("Libraries", year): row("20"),
+            ("Sports", year): row("15"),
+            ("Tourism", year): row(""),
+        }
+        self.assertEqual(reconciliation(rows, year), (115, 5))
+
+    def test_each_annual_reconciliation_uses_the_original_scope(self):
+        from dashboard_data import reconciliation
+
+        rows = load_outturn()
+        for year in department_series(rows):
+            area_sum, residual = reconciliation(rows, year)
+            self.assertEqual(area_sum + residual, Decimal(rows[TOTAL, year]["amount_m"]))

@@ -36,3 +36,19 @@ def area_comparability(area, prior_year):
     if area == "DCMS Core":
         return "The 2024–25 report includes sector support within Core; comparable allocation is unverified."
     return None
+
+
+def amount(row):
+    return Decimal(row["amount_m"]) if row and row["amount_m"] else None
+
+
+def year_on_year(current, prior, break_reason=None):
+    current_value, prior_value = amount(current), amount(prior)
+    if current_value is None or prior_value is None:
+        return None, None, "A reported amount is missing."
+    if break_reason:
+        return None, None, break_reason
+    difference = current_value - prior_value
+    if prior_value <= 0:
+        return difference, None, "Percentage unavailable because the prior amount is zero or negative."
+    return difference, difference * 100 / prior_value, None

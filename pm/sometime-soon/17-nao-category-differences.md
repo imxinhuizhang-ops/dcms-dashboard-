@@ -17,3 +17,10 @@ The [NAO overview, p. 9](https://www.nao.org.uk/wp-content/uploads/2026/01/DCMSB
 | Tourism 54 | Tourism 52 | The names align, but the charts do not explain the £2m difference. |
 
 Only use a category as a numerical benchmark if its scope can be verified from the source. Preserve the published NAO figures and record any unresolved gap. The department totals and year-on-year decrease on NAO p. 8 have direct checks in the test suite.
+
+## Earlier totals and rounding
+
+- The original 2022–23 outturn of £8,484.603m rounds to the NAO’s £8,485m on the original departmental remit. [NAO 2022–23 overview, p. 7](https://www.nao.org.uk/wp-content/uploads/2024/01/dcms-departmental-overview-2022-23.pdf#page=7)
+- The restated 2022–23 outturn of £8,190.181m rounds to £8,190m. The comparable decrease into 2023–24 is £291.500m using the underlying figures and 3.6% at the NAO’s precision. The NAO publishes a £291m decrease, which matches the difference between its published totals of £8,190m and £7,899m. Rounding the underlying decrease half up instead gives £292m. The overview does not specify how it rounded the decrease. [NAO 2023–24 overview, p. 10](https://www.nao.org.uk/wp-content/uploads/2024/12/culture-media-sport-bbc-overview-2023-24.pdf#page=10)
+
+The restated-total comparison gives the strongest check on the opening trend because it verifies the effect of the remit change as well as the amount. The check that subtracts two whole-million totals gives less assurance because it can miss errors below the publication precision. The NAO analyses use DCMS accounts, so they independently check presentation and extraction from the accounts without providing an independent measure of the underlying spending.

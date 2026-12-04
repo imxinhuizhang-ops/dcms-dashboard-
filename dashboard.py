@@ -7,7 +7,7 @@ from tempfile import mkdtemp
 import webbrowser
 
 from dashboard_data import (
-    AREA_PARENT, RESTATED, TOTAL, amount, area_comparability, business_areas,
+    AREA_PARENT, DATA, RESTATED, TOTAL, amount, area_comparability, business_areas,
     department_series, load_outturn, reconciliation, year_on_year,
 )
 
@@ -25,6 +25,7 @@ table { border-collapse: collapse; width: 100%; background: white; }
 th, td { text-align: left; padding: .7rem .85rem; border-bottom: 1px solid #d5dfd8;
          vertical-align: top; font-variant-numeric: tabular-nums; }
 thead th, tfoot th, tfoot td { background: #e6efe9; }
+.movement { margin-top: .55rem; }
 small { display: block; color: #435957; margin-top: .25rem; }
 details { background: white; border-bottom: 1px solid #d5dfd8; padding: .65rem .85rem; }
 summary { cursor: pointer; font-weight: 600; }
@@ -36,13 +37,32 @@ def financial_year(year):
     return year.replace("-", "–")
 
 
+def source_link(row, label=None):
+    report = row["source_report"]
+    restated = row["area"] == RESTATED
+    report_year = "2023-24" if restated else row["year"]
+    table = ("SOPS summary of resource and capital outturn"
+             if row["area"] in (TOTAL, RESTATED) else "Outturn by business area")
+    printed_page = int(row["page"])
+    # The 2024–25 PDF's printed folio starts one ahead of its physical page.
+    pdf_page = printed_page - int(report_year == "2024-25")
+    url = (DATA / "originals" / report).as_uri() + f"#page={pdf_page}"
+    citation = f"{financial_year(report_year)} accounts · {table} · p. {printed_page}"
+    text = escape(label or citation)
+    accessible = escape(f"{label}: {citation}" if label else citation)
+    return f'<a href="{escape(url)}" title="{escape(citation)}" aria-label="{accessible}">{text}</a>'
+
+
 def change_text(current, prior, reason=None):
     pounds, percent, note = year_on_year(current, prior, reason)
     if pounds is None:
         return f"Unavailable<small>{escape(note)}</small>"
     percentage = f"{percent:+.2f}%" if percent is not None else "percentage unavailable"
     detail = f"<small>{escape(note)}</small>" if note else ""
-    return f"{pounds:+,}m · {percentage}{detail}"
+    return (
+        f"{pounds:+,}m · {percentage}{detail}"
+        f'<small>{source_link(current, "Current source")} · {source_link(prior, "Prior source")}</small>'
+    )
 
 
 def overview(rows):
@@ -60,7 +80,7 @@ def overview(rows):
             note = "<small>Change uses the restated prior year.</small>"
         entries.append(
             f'<tr><th scope="row">{financial_year(year)}</th>'
-            f'<td>£{value:,}m{note}</td><td>{change}</td>'
+            f'<td>£{value:,}m{note}<small>{source_link(row)}</small></td><td>{change}</td>'
             f'<td><meter min="0" max="{peak}" value="{value}" '
             f'aria-label="{financial_year(year)} total outturn"></meter></td></tr>'
         )
@@ -88,7 +108,9 @@ def area_cells(rows, area, years):
         value = amount(row)
         displayed = f"£{value:,}m" if value is not None else "Not reported separately"
         change = change_text(row, prior, area_comparability(area, prior["year"])) if prior else ""
-        cells.append(f"<td>{displayed}" + (f"<small>{change}</small>" if change else "") + "</td>")
+        source = f'<small>{source_link(row)}</small>'
+        movement = f'<div class="movement">{change}</div>' if change else ""
+        cells.append(f"<td>{displayed}{source}{movement}</td>")
         prior = row
     return cells
 
@@ -102,13 +124,18 @@ def breakdown(rows):
     )
     annual = [reconciliation(rows, year) for year in years]
     published = [amount(rows[TOTAL, year]) for year in years]
+    categories = business_areas(rows)
+    totals = [source_link(rows[TOTAL, year]) for year in years]
+    charts = [source_link(rows[categories[0], year]) for year in years]
     foot = "".join(
         f'<tr><th scope="row">{label}</th>'
-        + "".join(f"<td>£{value:,}m</td>" for value in values) + "</tr>"
-        for label, values in (
-            ("Sum of reported areas", [total for total, _ in annual]),
-            ("Unexplained difference", [residual for _, residual in annual]),
-            ("Department total as originally reported", published),
+        + "".join(f"<td>£{value:,}m<small>{source}</small></td>"
+                  for value, source in zip(values, sources)) + "</tr>"
+        for label, values, sources in (
+            ("Sum of reported areas", [total for total, _ in annual], charts),
+            ("Unexplained difference", [residual for _, residual in annual],
+             [f"{chart}<br>{total}" for chart, total in zip(charts, totals)]),
+            ("Department total as originally reported", published, totals),
         )
     )
     return f'''
@@ -167,7 +194,20 @@ def render_dashboard(rows, presenter):
 <p>Statement of Outturn against Parliamentary Supply (SOPS) basis</p>
 <p>Presenter: {escape(presenter)}</p>
 </header>
-<main>{overview(rows)}{breakdown(rows)}{area_history(rows)}</main>
+<main>{overview(rows)}{breakdown(rows)}{area_history(rows)}<section aria-labelledby="definitions">
+<h2 id="definitions">Definitions</h2>
+<dl>
+<dt>Spending</dt><dd>Historical net resource and capital outturn, including voted
+and non-voted spending under DEL and AME, in pounds of the year reported.</dd>
+<dt>Business areas</dt><dd>Groupings in the annual reports’ business-area charts.
+Arts and Libraries sit within Arts, Culture and Libraries. A blank amount indicates
+that the chart supplies no standalone figure.</dd>
+<dt>Year-on-year change</dt><dd>Current actual minus comparable prior actual.
+Percentage change divides that difference by the prior amount when it is positive.
+Only the displayed percentage is rounded.</dd>
+</dl>
+</section>
+</main>
 </body>
 </html>
 """
